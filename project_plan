@@ -1,0 +1,834 @@
+# PROJECT: VINAYAGA BILLING & INVOICE MANAGEMENT SYSTEM
+
+## 1. Project Overview
+
+Develop a complete, professional, responsive billing and invoice management website for Vinayaga Engineering Works, inspired by the design, usability, and invoicing workflow of Zoho Invoice.
+
+The purpose of this website is to help our company manage billing operations, create professional invoices, maintain product and service records, track payments, calculate GST, generate PDF bills, and view business reports.
+
+This is a company-specific billing application. Use our company's information as the default business profile. Do not import or hardcode any customer names, customer addresses, customer GSTINs, customer emails, or customer billing information from sample invoices.
+
+Customer information must be entered by the authorized user when creating a new customer or invoice.
+
+Build a functional application, not merely a static UI or design prototype.
+
+## 2. Company Information
+
+Use the following company details as the default organization profile:
+
+Company Name: Vinayaga Engineering Works
+
+Location: Tamil Nadu, India
+
+GSTIN: 33ARYPB5059MIZ8
+
+Email: bmaha5564@gmail.com
+
+Full Business Address: Editable field; allow the company administrator to enter the complete registered address.
+
+Phone Number: Editable field.
+
+Company Logo: Allow the administrator to upload a company logo.
+
+Financial Year: Configurable.
+
+Currency: INR (₹).
+
+Country: India.
+
+State: Tamil Nadu.
+
+Default Tax Configuration: Support GST calculations, including CGST and SGST for applicable intra-state transactions and IGST for applicable inter-state transactions.
+
+Important: Verify the GSTIN before using it on official invoices. Do not assume the GSTIN, address, or other unprovided company information is verified.
+
+These company details should automatically populate the appropriate fields on invoices, estimates, PDFs, and other company documents. The administrator must be able to edit the company profile from Settings.
+
+Do not hardcode customer details from any reference document.
+
+## 3. Technology Stack
+
+Build the application using the following technologies:
+
+### Frontend
+- React.js
+- Vite
+- JavaScript ES6+
+- Tailwind CSS
+- React Router
+- Axios
+- React Hook Form
+- Recharts for charts and reports
+- Lucide React icons
+
+### Backend
+- Python
+- Django
+- Django REST Framework
+- Django authentication and secure API permissions
+- REST API architecture
+
+### Database
+- PostgreSQL
+- Django ORM
+- Database migrations
+
+### PDF and Documents
+- ReportLab or another reliable Python PDF-generation library
+- Professional invoice PDF templates
+- Print-friendly invoice layouts
+
+### Additional Technologies
+- Git and GitHub
+- Environment variables for sensitive configuration
+- Automated tests
+- Logging and error handling
+- Docker-ready configuration
+
+Use stable, compatible package versions and provide the installation instructions.
+
+## 4. Website Design and User Experience
+
+Create a clean, modern, professional business application inspired by Zoho Invoice.
+
+Design requirements:
+
+- Professional white and light-grey background.
+- A suitable blue or indigo accent colour.
+- Clear typography and spacing.
+- Sidebar navigation.
+- Responsive layouts for desktop, tablet, and mobile.
+- Search, sorting, filtering, and pagination.
+- Tables with readable columns.
+- Professional dashboard cards and charts.
+- Consistent buttons, forms, modals, and notifications.
+- Accessible form labels and validation messages.
+- Loading indicators and useful empty states.
+- Confirmation dialogs for destructive actions.
+
+The website must feel like a real business billing application rather than a simple college project.
+
+Do not copy Zoho's branding, logo, or proprietary assets. Create original branding for Vinayaga Engineering Works.
+
+## 5. Authentication and Access Control
+
+Implement secure login and logout.
+
+Include:
+- Login page.
+- Password change functionality.
+- Secure password storage.
+- Session management.
+- Protected frontend routes.
+- Backend authentication and authorization.
+- Role-based permissions.
+
+Initially, support these roles:
+
+1. Administrator
+   - Access all authorized modules.
+   - Manage company settings.
+   - Manage users and permissions.
+   - View financial reports.
+   - Configure invoice numbering and tax settings.
+
+2. Billing Staff
+   - Create and edit permitted invoices.
+   - Manage product records.
+   - Record payments.
+   - View permitted customer and billing information.
+
+Only authorized users should be able to access protected information or perform restricted actions.
+
+## 6. Dashboard
+
+Create a dashboard showing important business information.
+
+Include:
+- Total invoiced amount.
+- Amount received.
+- Outstanding balance.
+- Overdue invoices.
+- Draft invoices.
+- Sent invoices.
+- Paid invoices.
+- Partially paid invoices.
+- Recent invoices.
+- Recent payment activity.
+- Monthly sales chart.
+- Outstanding balance chart.
+- GST summary.
+- Quick actions for creating invoices, adding products, and recording payments.
+
+All dashboard values must be calculated from actual database records.
+
+Do not display fake financial data as if it were real company data.
+
+When no records exist, display appropriate zero values and empty states.
+
+## 7. Company Profile and Settings
+
+Create a Company Profile page with editable fields for:
+
+- Company name.
+- Full business address.
+- State and country.
+- PIN code.
+- Phone number.
+- Email address.
+- GSTIN.
+- Company logo.
+- Website, if applicable.
+- Authorized signatory.
+- Bank account details, if required for invoices.
+- Invoice prefix.
+- Invoice numbering sequence.
+- Default payment terms.
+- Default currency.
+- Tax configuration.
+- Financial year.
+- Invoice footer.
+- Terms and conditions.
+
+The default company profile should contain the company details supplied in this prompt.
+
+Do not invent missing company details.
+
+Allow the administrator to configure these settings before generating official invoices.
+
+## 8. Customer Management
+
+Create a customer management module.
+
+Features:
+- Add a customer.
+- Edit customer details.
+- View customer details.
+- Search customers.
+- Filter customers.
+- Archive customers.
+- View customer invoice history.
+- View customer payment history.
+- View outstanding balances.
+
+Customer fields should include:
+- Customer or business name.
+- Contact person.
+- Billing address.
+- Shipping address, if applicable.
+- Phone number.
+- Email address.
+- GSTIN, if applicable.
+- State.
+- Country.
+- Payment terms.
+- Notes.
+
+Important customer-data rules:
+
+- Do not copy customer information from the sample invoice.
+- Do not create a default customer using information from the sample invoice.
+- Start with an empty customer database.
+- Allow authorized users to enter customer information when needed.
+- Validate required fields and GSTIN format where applicable.
+- Protect customer information through authentication and authorization.
+- Allow correction of customer information when authorized.
+- Do not expose customer information to unauthorized users.
+
+## 9. Product and Service Management
+
+Create a product and service catalogue.
+
+Features:
+- Add products.
+- Edit products.
+- View product details.
+- Search and filter products.
+- Configure product codes.
+- Configure product descriptions.
+- Set unit of measurement.
+- Set selling price.
+- Set applicable GST rate.
+- Configure active or inactive status.
+- Import products using a validated CSV template.
+- Export permitted product records.
+
+Product fields:
+- Product or service name.
+- Item code.
+- Description.
+- Unit.
+- Selling price.
+- GST rate.
+- HSN/SAC code, where applicable.
+- Status.
+
+The item codes from the reference invoice may be entered manually by the administrator if needed, but do not assume that all reference items must be preloaded.
+
+Begin with an empty product catalogue unless the administrator explicitly imports or enters products.
+
+## 10. Invoice Management
+
+This is the most important module.
+
+Implement complete invoice creation and management.
+
+### Invoice creation
+
+Allow the user to:
+- Create a new invoice.
+- Select or create a customer.
+- Add multiple products or services.
+- Enter item descriptions.
+- Enter quantities.
+- Enter unit prices.
+- Apply item-level discounts where applicable.
+- Apply applicable taxes.
+- Add additional charges where applicable.
+- Enter invoice date.
+- Configure payment due date.
+- Add a purchase order reference.
+- Add delivery challan references where required.
+- Add notes.
+- Add terms and conditions.
+- Save as draft.
+- Preview the invoice.
+- Generate the final invoice.
+
+### Automatic calculations
+
+Calculate automatically:
+
+Line Amount = Quantity × Unit Price
+
+Taxable Amount = Sum of applicable line amounts after discounts.
+
+Calculate CGST and SGST for applicable intra-state supplies.
+
+Calculate IGST for applicable inter-state supplies.
+
+Calculate the final invoice total by adding applicable taxes and charges and subtracting applicable discounts.
+
+Use decimal-safe calculations in the backend. Never rely only on frontend calculations for financial values.
+
+Apply GST rules according to the configured transaction details and applicable Indian tax requirements. Do not assume a tax rate applies to every product.
+
+Round amounts consistently and display them clearly.
+
+### Invoice numbering
+
+Support automatic, configurable invoice numbers.
+
+Allow the administrator to configure:
+- Invoice prefix.
+- Starting sequence.
+- Financial-year format, if needed.
+
+Prevent duplicate invoice numbers within the relevant numbering scope.
+
+### Invoice statuses
+
+Support:
+- Draft.
+- Finalized.
+- Sent.
+- Partially Paid.
+- Paid.
+- Overdue.
+- Cancelled, subject to appropriate permissions and business rules.
+
+Update invoice status based on actual payment records and due dates.
+
+Do not mark an invoice as paid unless the recorded payments satisfy the outstanding balance.
+
+### Invoice actions
+
+Allow authorized users to:
+- View an invoice.
+- Edit a draft.
+- Finalize an invoice.
+- Download the PDF.
+- Print an invoice.
+- Send an invoice by email.
+- Record a payment.
+- View the payment history.
+- View outstanding balances.
+- Apply permitted corrections or credit notes.
+- Cancel an invoice according to configured business rules.
+
+Finalized invoices should have appropriate protections against unauthorized modification. Preserve an audit history of relevant changes.
+
+## 11. Professional Invoice PDF
+
+Generate a professional PDF invoice using the company's branding.
+
+The PDF should include:
+
+- Company logo.
+- Vinayaga Engineering Works.
+- Registered business address.
+- Company GSTIN.
+- Company contact information.
+- Invoice number.
+- Invoice date.
+- Due date.
+- Customer billing details.
+- Customer GSTIN, if applicable.
+- Place of supply, where required.
+- Item number.
+- Product or service description.
+- Quantity.
+- Unit.
+- Unit price.
+- Discount, if applicable.
+- Taxable amount.
+- Applicable tax breakdown.
+- Subtotal.
+- CGST, SGST, or IGST as applicable.
+- Grand total.
+- Total amount in words.
+- Payment instructions, if configured.
+- Delivery challan or purchase order references, if configured.
+- Terms and conditions.
+- Authorized signature area.
+
+Use a professional layout that supports invoices containing many line items across multiple pages.
+
+Keep totals and invoice summaries clear.
+
+Ensure the PDF layout remains readable when printed.
+
+The PDF must use actual saved invoice and company data, not hardcoded sample information.
+
+## 12. Payment Management
+
+Implement a payment recording module.
+
+Allow authorized users to record:
+- Payment date.
+- Amount received.
+- Payment method.
+- Transaction reference.
+- Related invoice.
+- Notes.
+
+Support payment methods such as:
+- Bank transfer.
+- UPI.
+- Cash.
+- Cheque.
+- Other configurable methods.
+
+Features:
+- Full payments.
+- Partial payments.
+- Multiple payments against one invoice.
+- Payment history.
+- Outstanding balance calculation.
+- Payment receipts.
+- Payment corrections with audit history.
+
+Do not automatically claim a payment was received merely because an invoice was emailed.
+
+Online payment gateway integration may be added later if required. Do not simulate a real payment gateway.
+
+## 13. Estimates and Quotations
+
+Provide an optional quotation module.
+
+Features:
+- Create estimates.
+- Add products and services.
+- Calculate taxes and totals.
+- Download estimate PDFs.
+- Send estimates by email.
+- Track estimate status.
+- Convert an accepted estimate into an invoice.
+
+Statuses may include:
+- Draft.
+- Sent.
+- Accepted.
+- Declined.
+- Expired.
+
+Use the same company profile and configurable document branding.
+
+## 14. Credit Notes and Corrections
+
+Provide support for credit notes and invoice corrections where appropriate.
+
+Features:
+- Create credit notes against eligible invoices.
+- Record the reason for a credit.
+- Maintain references to original invoices.
+- Calculate applicable tax adjustments.
+- Track credit note status.
+- Preserve audit history.
+
+Implement the relevant Indian tax and accounting requirements carefully. Do not silently modify finalized financial records.
+
+## 15. Expense Management
+
+Provide an expense module to record business expenses.
+
+Fields:
+- Expense date.
+- Expense category.
+- Description.
+- Amount.
+- Applicable tax information.
+- Payment method.
+- Vendor or supplier information.
+- Reference number.
+- Attachment or receipt.
+- Notes.
+
+Features:
+- Add, edit, and view expenses.
+- Search and filter expenses.
+- View expense summaries.
+- Export permitted expense records.
+
+Keep expenses separate from customer invoices and sales revenue.
+
+## 16. Reports and Analytics
+
+Create reports based on actual database records.
+
+Include:
+- Sales report.
+- Invoice report.
+- Payment report.
+- Outstanding invoice report.
+- Overdue invoice report.
+- Customer balance report.
+- Product sales report.
+- Monthly revenue report.
+- Expense report.
+- GST summary.
+- Receivables summary.
+
+Filters:
+- Date range.
+- Invoice status.
+- Customer.
+- Product.
+- Payment method.
+
+Provide CSV export and print-friendly reports where appropriate.
+
+Do not present estimates or unpaid invoices as received revenue.
+
+Clearly distinguish invoiced amounts, received payments, outstanding receivables, and expenses.
+
+## 17. Email and Notifications
+
+Implement email functionality for:
+- Sending invoices.
+- Sending estimates.
+- Sending payment receipts.
+- Sending overdue reminders.
+- Sending payment reminders.
+
+Use configurable email settings stored securely in environment variables.
+
+Features:
+- Email subject and template.
+- Recipient validation.
+- Send status.
+- Error handling.
+- Retry handling where appropriate.
+- Email activity history.
+
+Do not claim an email was successfully sent if the email provider reports a failure.
+
+Provide a configuration screen for authorized administrators without exposing passwords or secret keys.
+
+## 18. Search and Filters
+
+Provide global or module-level search for:
+- Invoice numbers.
+- Customer names.
+- Product codes.
+- Product names.
+- Payment references.
+
+Add pagination, sorting, and filters to large tables.
+
+Search must use real database records and apply permission checks.
+
+## 19. Audit Logs
+
+Maintain an audit history for important operations.
+
+Record:
+- User who performed the action.
+- Action type.
+- Related record.
+- Timestamp.
+- Relevant changes, where appropriate.
+
+Include events such as:
+- Invoice creation.
+- Invoice finalization.
+- Invoice cancellation.
+- Payment recording.
+- Payment correction.
+- Company settings changes.
+- Customer and product record changes.
+
+Restrict access to audit information.
+
+Do not store passwords, secret keys, or unnecessary sensitive information in logs.
+
+## 20. Database Design
+
+Design a normalized relational database with suitable models for:
+
+- User.
+- Organization or CompanyProfile.
+- UserRole and permissions.
+- Customer.
+- Product or Service.
+- Invoice.
+- InvoiceItem.
+- Payment.
+- Estimate.
+- EstimateItem.
+- CreditNote.
+- Expense.
+- EmailLog.
+- AuditLog.
+
+Add other models only when justified by the implemented features.
+
+Requirements:
+- Use proper foreign keys.
+- Add database constraints.
+- Prevent duplicate invoice numbers.
+- Use decimal fields for money.
+- Add useful indexes.
+- Apply migrations.
+- Protect relationships between invoices, customers, and payments.
+- Use database transactions for financial operations where appropriate.
+
+All customer and financial records must belong to the correct organization.
+
+## 21. API Development
+
+Build organized REST APIs using Django REST Framework.
+
+Suggested endpoint groups:
+
+Authentication:
+- /api/auth/login/
+- /api/auth/logout/
+- /api/auth/profile/
+
+Company:
+- /api/company/profile/
+- /api/company/settings/
+
+Customers:
+- /api/customers/
+- /api/customers/{id}/
+
+Products:
+- /api/products/
+- /api/products/{id}/
+
+Invoices:
+- /api/invoices/
+- /api/invoices/{id}/
+- /api/invoices/{id}/finalize/
+- /api/invoices/{id}/pdf/
+- /api/invoices/{id}/send/
+- /api/invoices/{id}/payments/
+
+Payments:
+- /api/payments/
+- /api/payments/{id}/
+
+Estimates:
+- /api/estimates/
+- /api/estimates/{id}/
+
+Expenses:
+- /api/expenses/
+- /api/expenses/{id}/
+
+Reports:
+- /api/reports/sales/
+- /api/reports/payments/
+- /api/reports/outstanding/
+- /api/reports/tax/
+
+Use appropriate HTTP methods, input validation, error responses, authentication, and permissions.
+
+These endpoints are suggested starting points. Adjust them to match the final implementation.
+
+## 22. Security Requirements
+
+Implement:
+- Secure authentication.
+- Strong password hashing.
+- Server-side validation.
+- Authorization checks for every protected operation.
+- CSRF protection where applicable.
+- CORS configuration.
+- Secure handling of uploaded files.
+- Protection against SQL injection through ORM usage and safe query construction.
+- Safe output rendering.
+- Rate limiting for sensitive endpoints where appropriate.
+- Environment variables for credentials.
+- Database backups and recovery guidance.
+- Audit logs.
+- HTTPS-ready deployment configuration.
+
+Never commit secrets to GitHub.
+
+Never expose one organization's financial or customer records to another organization.
+
+## 23. Testing Requirements
+
+Create tests for:
+- Authentication.
+- Role permissions.
+- Company profile updates.
+- Customer creation and validation.
+- Product creation.
+- Invoice calculations.
+- GST calculations.
+- Discounts.
+- Invoice numbering.
+- Payment recording.
+- Partial payments.
+- Outstanding balances.
+- Invoice status transitions.
+- PDF generation.
+- API validation.
+- Reports.
+- Organization-level data isolation.
+
+Test edge cases such as zero quantities, invalid amounts, duplicate references, rounding differences, and unauthorized requests.
+
+Use realistic test fixtures without importing real customer information from the sample invoice.
+
+## 24. Implementation Plan
+
+Build the application in the following stages.
+
+Phase 1: Project setup
+- Create frontend and backend projects.
+- Configure PostgreSQL.
+- Configure environment variables.
+- Set up Git.
+- Create the initial company profile.
+
+Phase 2: Authentication and layout
+- Build login.
+- Implement permissions.
+- Create navigation and dashboard layout.
+- Build company settings.
+
+Phase 3: Core data
+- Implement customer management.
+- Implement product and service management.
+- Add search, sorting, filtering, and pagination.
+
+Phase 4: Invoicing
+- Implement invoice creation.
+- Implement line-item calculations.
+- Implement GST calculations.
+- Add invoice numbering.
+- Add invoice statuses.
+- Generate PDF invoices.
+
+Phase 5: Payments
+- Implement payment recording.
+- Add partial payment support.
+- Calculate outstanding balances.
+- Generate payment receipts.
+
+Phase 6: Business modules
+- Add estimates and quotations.
+- Add credit notes.
+- Add expense management.
+- Add reports.
+
+Phase 7: Communication
+- Configure email.
+- Send invoices and receipts.
+- Add reminders and activity history.
+
+Phase 8: Quality and security
+- Write automated tests.
+- Review permissions.
+- Validate financial calculations.
+- Test error handling.
+- Check responsive design.
+
+Phase 9: Deployment
+- Prepare production configuration.
+- Configure database migrations.
+- Configure HTTPS.
+- Document deployment and backup procedures.
+
+## 25. Deliverables
+
+Provide:
+
+1. Complete React frontend source code.
+2. Complete Django backend source code.
+3. PostgreSQL database models and migrations.
+4. REST API implementation.
+5. Professional responsive UI.
+6. Company settings page.
+7. Invoice creation and management.
+8. PDF invoice generation.
+9. GST calculation implementation.
+10. Payment tracking.
+11. Dashboard and reports.
+12. Authentication and authorization.
+13. Automated tests.
+14. Sample environment configuration without real secrets.
+15. Requirements file for Python dependencies.
+16. Frontend package configuration.
+17. Database setup instructions.
+18. Local development instructions.
+19. API documentation.
+20. Production deployment guide.
+
+## 26. Important Development Instructions
+
+Before writing the code, provide:
+
+- A clear architecture overview.
+- The folder structure.
+- The database schema.
+- The implementation sequence.
+- The key API endpoints.
+- The main user workflows.
+
+Then implement the application incrementally.
+
+Do not generate a huge amount of disconnected code in one response.
+
+For every stage:
+1. Explain what is being built.
+2. Create the required files.
+3. Explain where each file belongs.
+4. Provide installation and execution commands.
+5. Run or describe the relevant tests.
+6. Fix errors before proceeding to the next stage.
+
+Use real backend APIs and database operations. Do not substitute buttons with non-functional placeholders.
+
+Do not hardcode fake invoices, fake customers, or fake payments in the production application.
+
+Use empty initial customer, product, invoice, payment, and expense tables.
+
+The company profile should be prefilled with the provided Vinayaga Engineering Works information, while missing details remain editable.
+
+The final result must be a functional, secure, maintainable billing and invoice management website tailored to Vinayaga Engineering Works.
