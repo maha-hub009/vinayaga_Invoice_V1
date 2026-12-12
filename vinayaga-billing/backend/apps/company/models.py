@@ -3,6 +3,7 @@ from django.db import models
 
 from apps.core.models import TimeStampedModel
 from apps.core.validators import validate_gstin
+from .numbering import DEFAULT_NUMBER_TEMPLATE
 
 
 class CompanyProfile(TimeStampedModel):
@@ -45,6 +46,11 @@ class NumberSequence(TimeStampedModel):
     doc_type = models.CharField(max_length=20, choices=DocType.choices)
     prefix = models.CharField(max_length=20, default="INV")
     fy_label = models.CharField(max_length=9, blank=True, help_text="e.g. 2026-27, blank if not used")
+    number_template = models.CharField(
+        max_length=80,
+        default=DEFAULT_NUMBER_TEMPLATE,
+        help_text="Use {PREFIX}, {FY}, and {NUM}, e.g. {PREFIX}/{FY}/{NUM} or {PREFIX}-{NUM}",
+    )
     next_number = models.PositiveIntegerField(default=1)
     padding = models.PositiveSmallIntegerField(default=4)
 

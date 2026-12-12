@@ -89,6 +89,7 @@ class InvoiceItem(TimeStampedModel):
     product = models.ForeignKey("catalog.Product", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     item_code = models.CharField(max_length=50, blank=True)
     description = models.CharField(max_length=500)
+    notes = models.TextField(blank=True)
     hsn_sac = models.CharField(max_length=8, blank=True)
     unit = models.CharField(max_length=20, default="Nos")
     quantity = models.DecimalField(max_digits=12, decimal_places=3)

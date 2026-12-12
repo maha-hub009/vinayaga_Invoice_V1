@@ -7,6 +7,40 @@ import { Alert, Button, Card, Field, Input, PageHeader, Select, Spinner, Textare
 import { MONTHS, STATES } from "../utils/constants";
 import { applyFieldErrors, errorMessage } from "../utils/errors";
 
+const TEMPLATE_PRESETS = [
+  { value: "{PREFIX}/{FY}/{NUM}", label: "Slash with FY — {PREFIX}/{FY}/{NUM}" },
+  { value: "{PREFIX}-{FY}-{NUM}", label: "Hyphen with FY — {PREFIX}-{FY}-{NUM}" },
+  { value: "{PREFIX}/{NUM}", label: "Prefix & Number — {PREFIX}/{NUM}" },
+  { value: "{PREFIX}-{NUM}", label: "Hyphen Prefix & Number — {PREFIX}-{NUM}" },
+  { value: "{FY}/{PREFIX}/{NUM}", label: "FY First — {FY}/{PREFIX}/{NUM}" },
+  { value: "custom", label: "Custom template…" },
+];
+
+function formatNumberPreview({ prefix, fy_label, number_template, next_number, padding }) {
+  const p = String(prefix || "").trim();
+  const fy = String(fy_label || "").trim();
+  const pad = Math.min(10, Math.max(1, Number(padding) || 1));
+  const rawNum = String(next_number ?? "").trim();
+  const num = rawNum ? rawNum.padStart(pad, "0") : "".padStart(pad, "0");
+  const tpl = String(number_template || "{PREFIX}/{FY}/{NUM}").trim().toUpperCase() || "{PREFIX}/{FY}/{NUM}";
+
+  const replaced = tpl
+    .replaceAll("{PREFIX}", p)
+    .replaceAll("{FY}", fy)
+    .replaceAll("{NUM}", num);
+
+  return replaced
+    .split("/")
+    .map((seg) =>
+      seg
+        .split("-")
+        .filter((part) => part.trim().length > 0)
+        .join("-")
+    )
+    .filter((seg) => seg.trim().length > 0)
+    .join("/");
+}
+
 const toForm = (c) => ({
   name: c.name || "", address: c.address || "", state: c.state || "Tamil Nadu", country: c.country || "India",
   pin_code: c.pin_code || "", phone: c.phone || "", email: c.email || "", website: c.website || "",
@@ -125,21 +159,36 @@ function DetailsForm({ company, onSaved }) {
 
 function NumberingForm() {
   const [seq, setSeq] = useState(null);
+  const [preset, setPreset] = useState("{PREFIX}/{FY}/{NUM}");
   const [msg, setMsg] = useSaveMessage();
-  const { register, handleSubmit, setError, reset, watch, formState: { errors, isSubmitting } } = useForm();
+  const { register, handleSubmit, setError, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm();
 
   useEffect(() => {
-    api.get("/company/settings/").then(({ data }) => { setSeq(data); reset(data); })
-      .catch((err) => setMsg({ type: "error", text: errorMessage(err) }));
+    api.get("/company/settings/").then(({ data }) => {
+      const tpl = (data.number_template || "{PREFIX}/{FY}/{NUM}").toUpperCase();
+      const hydrated = { ...data, number_template: tpl };
+      setSeq(hydrated);
+      reset(hydrated);
+      const matched = TEMPLATE_PRESETS.some((item) => item.value === tpl);
+      setPreset(matched ? tpl : "custom");
+    }).catch((err) => setMsg({ type: "error", text: errorMessage(err) }));
   }, [reset, setMsg]);
 
   const onSubmit = async (v) => {
     setMsg(null);
     try {
       const { data } = await api.patch("/company/settings/", {
-        prefix: v.prefix, fy_label: v.fy_label, next_number: Number(v.next_number), padding: Number(v.padding),
+        prefix: v.prefix,
+        fy_label: v.fy_label,
+        number_template: v.number_template,
+        next_number: Number(v.next_number),
+        padding: Number(v.padding),
       });
-      setSeq(data); reset(data);
+      const tpl = (data.number_template || "{PREFIX}/{FY}/{NUM}").toUpperCase();
+      const hydrated = { ...data, number_template: tpl };
+      setSeq(hydrated);
+      reset(hydrated);
+      setPreset(TEMPLATE_PRESETS.some((item) => item.value === tpl) ? tpl : "custom");
       setMsg({ type: "success", text: "Invoice numbering saved." });
     } catch (err) {
       if (applyFieldErrors(err, setError)) setMsg({ type: "error", text: "Please correct the highlighted fields." });
@@ -147,15 +196,55 @@ function NumberingForm() {
     }
   };
 
-  const [p, fy, n, pad] = watch(["prefix", "fy_label", "next_number", "padding"]);
-  const preview = [String(p || "").trim(), String(fy || "").trim(), String(n || "").padStart(Number(pad) || 1, "0")]
-    .filter(Boolean).join("/");
+  const [p, fy, tpl, n, pad] = watch(["prefix", "fy_label", "number_template", "next_number", "padding"]);
+  const preview = formatNumberPreview({
+    prefix: p,
+    fy_label: fy,
+    number_template: tpl,
+    next_number: n,
+    padding: pad,
+  });
 
   return (
-    <Card title="Invoice numbering" description="The next invoice will use this number. Numbers are never reused.">
+    <Card title="Invoice numbering" description="Choose the format template and next number. Numbers are never reused.">
       {!seq && !msg ? <Spinner /> : (
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4 sm:grid-cols-2">
           {msg && <div className="sm:col-span-2"><Alert type={msg.type}>{msg.text}</Alert></div>}
+          <Field label="Template preset" htmlFor="template_preset" hint="Pick a standard format or choose Custom template.">
+            <Select
+              id="template_preset"
+              value={preset}
+              onChange={(e) => {
+                const chosen = e.target.value;
+                setPreset(chosen);
+                if (chosen !== "custom") {
+                  setValue("number_template", chosen, { shouldDirty: true });
+                }
+              }}
+            >
+              {TEMPLATE_PRESETS.map((item) => (
+                <option key={item.value} value={item.value}>{item.label}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field
+            label="Number template"
+            htmlFor="number_template"
+            error={errors.number_template}
+            hint="Use {PREFIX}, {FY}, and {NUM} (must include {NUM})."
+          >
+            <Input
+              id="number_template"
+              maxLength={80}
+              className="uppercase font-mono"
+              {...register("number_template", {
+                onChange: (e) => {
+                  const val = e.target.value.toUpperCase();
+                  setPreset(TEMPLATE_PRESETS.some((item) => item.value === val) ? val : "custom");
+                },
+              })}
+            />
+          </Field>
           <Field label="Prefix" htmlFor="prefix" error={errors.prefix}>
             <Input id="prefix" maxLength={20} {...register("prefix")} />
           </Field>

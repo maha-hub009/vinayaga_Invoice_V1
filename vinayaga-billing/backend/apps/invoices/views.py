@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -16,6 +17,7 @@ from .models import Invoice
 from .serializers import InvoiceListSerializer, InvoicePreviewSerializer, InvoiceSerializer
 from .services import invoice_service
 from .services.calculations import CalculationError, calculate_invoice
+from .services.invoice_pdf import build_invoice_pdf
 
 TRACKED = ["customer_id", "place_of_supply", "invoice_date", "due_date", "po_reference",
            "delivery_challan_reference", "notes", "terms", "grand_total"]
@@ -117,3 +119,12 @@ class InvoiceViewSet(OrganizationQuerySetMixin, viewsets.ModelViewSet):
         log_action(request, "invoice.cancelled", invoice, summary=invoice.number,
                    changes={"reason": invoice.cancelled_reason})
         return Response(self.get_serializer(self.get_queryset().get(pk=invoice.pk)).data)
+
+    @action(detail=True, methods=["get"], url_path="pdf")
+    def pdf(self, request, pk=None):
+        invoice = self.get_object()
+        pdf_bytes = build_invoice_pdf(invoice)
+        filename = f"Invoice-{invoice.number or f'Draft-{invoice.pk}'}.pdf".replace("/", "-")
+        response = HttpResponse(pdf_bytes, content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response

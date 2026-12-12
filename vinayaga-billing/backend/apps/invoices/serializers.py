@@ -19,7 +19,7 @@ class InvoiceItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = InvoiceItem
         fields = [
-            "id", "product", "item_code", "description", "hsn_sac", "unit", "quantity", "unit_price",
+            "id", "product", "item_code", "description", "notes", "hsn_sac", "unit", "quantity", "unit_price",
             "discount_type", "discount_value", "gst_rate",
             "line_amount", "discount_amount", "taxable_amount", "cgst_amount", "sgst_amount",
             "igst_amount", "line_total",
@@ -35,6 +35,9 @@ class InvoiceItemSerializer(serializers.ModelSerializer):
         if not value:
             raise serializers.ValidationError("Enter a description.")
         return value
+
+    def validate_notes(self, value):
+        return (value or "").strip()
 
     def validate(self, attrs):
         product = attrs.get("product")

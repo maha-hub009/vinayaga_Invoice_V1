@@ -8,7 +8,7 @@ from .calculations import CalculationError, calculate_invoice
 from .numbering import next_invoice_number
 
 ITEM_INPUT_FIELDS = (
-    "product", "item_code", "description", "hsn_sac", "unit", "quantity", "unit_price",
+    "product", "item_code", "description", "notes", "hsn_sac", "unit", "quantity", "unit_price",
     "discount_type", "discount_value", "gst_rate",
 )
 
@@ -51,7 +51,13 @@ def _line_inputs(items):
     out = []
     for it in items:
         get = it.get if isinstance(it, dict) else (lambda k, d=None, _it=it: getattr(_it, k, d))
-        out.append({k: get(k) for k in ("quantity", "unit_price", "gst_rate", "discount_type", "discount_value")})
+        out.append({
+            "quantity": get("quantity"),
+            "unit_price": get("unit_price"),
+            "gst_rate": get("gst_rate"),
+            "discount_type": "",
+            "discount_value": 0,
+        })
     return out
 
 
@@ -104,6 +110,9 @@ def _replace_items(invoice, items_data, calc):
             values = {k: data[k] for k in ITEM_INPUT_FIELDS if k in data}
         else:
             values = {k: getattr(data, k) for k in ITEM_INPUT_FIELDS}
+        values["notes"] = (values.get("notes") or "").strip()
+        values["discount_type"] = ""
+        values["discount_value"] = 0
         rows.append(InvoiceItem(invoice=invoice, position=position, **values, **line))
     invoice.items.all().delete()
     InvoiceItem.objects.bulk_create(rows)

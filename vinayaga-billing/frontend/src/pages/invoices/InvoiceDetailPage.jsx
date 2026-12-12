@@ -41,7 +41,6 @@ function Totals({ inv }) {
   return (
     <div className="space-y-1.5 w-full sm:w-72 ml-auto">
       {row("Subtotal", inv.subtotal)}
-      {Number(inv.total_discount) > 0 && row("Discount", -inv.total_discount)}
       {row("Taxable amount", inv.taxable_total)}
       {inv.is_intra_state ? <>{row("CGST", inv.cgst_total)}{row("SGST", inv.sgst_total)}</> : row("IGST", inv.igst_total)}
       {Number(inv.round_off) !== 0 && row("Round off", inv.round_off)}
@@ -67,6 +66,7 @@ export default function InvoiceDetailPage() {
   const [payments, setPayments] = useState([]);
   const [payModalOpen, setPayModalOpen] = useState(false);
   const [receiptBusyId, setReceiptBusyId] = useState(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState(null); // "finalize" | "delete" | "cancel"
@@ -105,6 +105,21 @@ export default function InvoiceDetailPage() {
     });
   const remove = () => run(async () => { await api.delete(`/invoices/${id}/`); navigate("/invoices", { replace: true }); });
 
+  const downloadInvoicePdf = async () => {
+    if (!inv) return;
+    setPdfBusy(true);
+    setError(null);
+    try {
+      const res = await api.get(`/invoices/${id}/pdf/`, { responseType: "blob" });
+      const baseName = (inv.number || `Draft-${inv.id}`).replace(/\//g, "-");
+      downloadBlob(res.data, `Invoice-${baseName}.pdf`);
+    } catch (err) {
+      setError(errorMessage(err, "Could not download invoice PDF."));
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   const downloadReceipt = async (payment) => {
     setReceiptBusyId(payment.id);
     setError(null);
@@ -134,6 +149,9 @@ export default function InvoiceDetailPage() {
         subtitle={<InvoiceStatusBadge status={inv.display_status} />}
         actions={
           <div className="flex flex-wrap gap-2 no-print">
+            <Button type="button" variant="secondary" loading={pdfBusy} onClick={downloadInvoicePdf}>
+              <Download size={16} /> PDF
+            </Button>
             <Button type="button" variant="secondary" onClick={() => window.print()}>
               <Printer size={16} /> Print
             </Button>
@@ -187,34 +205,40 @@ export default function InvoiceDetailPage() {
               <thead className="text-left text-slate-500 border-y border-slate-100">
                 <tr>
                   <th className="px-3 py-2 pl-5 font-medium">#</th>
-                  <th className="px-3 py-2 font-medium">Description</th>
+                  <th className="px-3 py-2 font-medium">Description &amp; HSN</th>
                   <th className="px-3 py-2 font-medium text-right">Qty</th>
                   <th className="px-3 py-2 font-medium text-right">Rate</th>
-                  <th className="px-3 py-2 font-medium text-right">Discount</th>
                   <th className="px-3 py-2 font-medium text-right">Taxable</th>
                   <th className="px-3 py-2 font-medium text-right">GST</th>
                   <th className="px-3 py-2 pr-5 font-medium text-right">Total</th>
                 </tr>
               </thead>
               <tbody>
-                {inv.items.map((it, i) => (
-                  <tr key={it.id} className="border-b border-slate-50 last:border-0 align-top">
-                    <td className="px-3 py-2 pl-5">{i + 1}</td>
-                    <td className="px-3 py-2">
-                      <div>{it.description}</div>
-                      <div className="text-xs text-slate-500">{[it.item_code, it.hsn_sac && `HSN/SAC ${it.hsn_sac}`].filter(Boolean).join(" · ")}</div>
-                    </td>
-                    <td className="px-3 py-2 text-right whitespace-nowrap">{Number(it.quantity)} {it.unit}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatINR(it.unit_price)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{Number(it.discount_amount) ? formatINR(it.discount_amount) : "—"}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{formatINR(it.taxable_amount)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">
-                      {formatINR(Number(it.cgst_amount) + Number(it.sgst_amount) + Number(it.igst_amount))}
-                      <div className="text-xs text-slate-500">{Number(it.gst_rate)}%</div>
-                    </td>
-                    <td className="px-3 py-2 pr-5 text-right tabular-nums">{formatINR(it.line_total)}</td>
-                  </tr>
-                ))}
+                {inv.items.map((it, i) => {
+                  const itemNotes = (it.notes || "").trim();
+                  return (
+                    <tr key={it.id} className="border-b border-slate-50 last:border-0 align-top">
+                      <td className="px-3 py-2 pl-5">{i + 1}</td>
+                      <td className="px-3 py-2">
+                        <div className="font-medium">{it.description}</div>
+                        <div className="text-xs text-slate-500">{it.hsn_sac ? `HSN Code: ${it.hsn_sac}` : "HSN Code: —"}</div>
+                        {itemNotes && (
+                          <div className="mt-1.5 rounded border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700">
+                            <span className="font-medium">Notes:</span> {itemNotes}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-right whitespace-nowrap">{Number(it.quantity)} {it.unit}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{formatINR(it.unit_price)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{formatINR(it.taxable_amount)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">
+                        {formatINR(Number(it.cgst_amount) + Number(it.sgst_amount) + Number(it.igst_amount))}
+                        <div className="text-xs text-slate-500">{Number(it.gst_rate)}%</div>
+                      </td>
+                      <td className="px-3 py-2 pr-5 text-right tabular-nums">{formatINR(it.line_total)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

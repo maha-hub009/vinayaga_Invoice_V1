@@ -5,6 +5,7 @@ from apps.audit.services import log_action
 from apps.core.permissions import AdminWriteOrRead
 
 from .models import NumberSequence
+from .numbering import DEFAULT_NUMBER_TEMPLATE
 from .serializers import CompanyProfileSerializer, NumberSequenceSerializer
 
 # Long or sensitive text: record that it changed, not its content.
@@ -43,7 +44,7 @@ class CompanyProfileView(generics.RetrieveUpdateAPIView):
 
 
 class NumberingSettingsView(generics.RetrieveUpdateAPIView):
-    """Invoice numbering (prefix, financial-year label, next number, padding)."""
+    """Invoice numbering (prefix, financial-year label, template, next number, padding)."""
 
     serializer_class = NumberSequenceSerializer
     permission_classes = [AdminWriteOrRead]
@@ -53,12 +54,17 @@ class NumberingSettingsView(generics.RetrieveUpdateAPIView):
         org = self.request.user.organization
         seq = NumberSequence.objects.filter(organization=org, doc_type="invoice").order_by("id").first()
         if seq is None:
-            seq = NumberSequence.objects.create(organization=org, doc_type="invoice", prefix="INV")
+            seq = NumberSequence.objects.create(
+                organization=org,
+                doc_type="invoice",
+                prefix="INV",
+                number_template=DEFAULT_NUMBER_TEMPLATE,
+            )
         return seq
 
     def perform_update(self, serializer):
         seq = serializer.instance
-        fields = ["prefix", "fy_label", "next_number", "padding"]
+        fields = ["prefix", "fy_label", "number_template", "next_number", "padding"]
         before = _snapshot(seq, fields)
         seq = serializer.save()
         changes = _diff(before, _snapshot(seq, fields))

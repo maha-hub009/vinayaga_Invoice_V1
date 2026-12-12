@@ -5,10 +5,11 @@ from rest_framework import serializers
 from apps.core.gst import GST_STATES, is_valid_gstin
 
 from .models import CompanyProfile, NumberSequence
-from .numbering import format_number
+from .numbering import DEFAULT_NUMBER_TEMPLATE, format_number
 
 MAX_LOGO_BYTES = 2 * 1024 * 1024
 ALLOWED_LOGO_FORMATS = {"JPEG", "PNG", "WEBP"}  # SVG is refused on purpose (script risk)
+ALLOWED_TEMPLATE_RE = re.compile(r"^[A-Za-z0-9\-/{}_]+$")
 
 
 class CompanyProfileSerializer(serializers.ModelSerializer):
@@ -83,10 +84,10 @@ class NumberSequenceSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = NumberSequence
-        fields = ["prefix", "fy_label", "next_number", "padding", "preview"]
+        fields = ["prefix", "fy_label", "number_template", "next_number", "padding", "preview"]
 
     def get_preview(self, obj):
-        return format_number(obj.prefix, obj.fy_label, obj.next_number, obj.padding)
+        return format_number(obj.prefix, obj.fy_label, obj.next_number, obj.padding, obj.number_template)
 
     def validate_prefix(self, value):
         value = value.strip()
@@ -99,6 +100,17 @@ class NumberSequenceSerializer(serializers.ModelSerializer):
         if not re.fullmatch(r"(\d{4}-\d{2})?", value):
             raise serializers.ValidationError("Use the format 2026-27, or leave blank.")
         return value
+
+    def validate_number_template(self, value):
+        value = (value or "").strip() or DEFAULT_NUMBER_TEMPLATE
+        if not ALLOWED_TEMPLATE_RE.match(value):
+            raise serializers.ValidationError(
+                "Template can only contain letters, numbers, hyphens, slashes, and placeholders {PREFIX}, {FY}, {NUM}."
+            )
+        upper = value.upper()
+        if "{NUM}" not in upper:
+            raise serializers.ValidationError("Template must include {NUM}.")
+        return upper
 
     def validate_next_number(self, value):
         if value < 1:

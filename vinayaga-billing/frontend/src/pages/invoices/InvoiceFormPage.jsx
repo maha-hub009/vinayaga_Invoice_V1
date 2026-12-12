@@ -14,8 +14,8 @@ import { addDaysISO, formatINR, todayISO } from "../../utils/format";
 import { applyFieldErrors, errorMessage } from "../../utils/errors";
 
 const BLANK_ITEM = {
-  product: "", item_code: "", hsn_sac: "", description: "", unit: "Nos",
-  quantity: "1", unit_price: "", discount_type: "", discount_value: "", gst_rate: "",
+  product: "", item_code: "", hsn_sac: "", description: "", notes: "", unit: "Nos",
+  quantity: "1", unit_price: "", gst_rate: "",
 };
 
 const TERMS = [
@@ -89,7 +89,9 @@ function ItemInput({ index, register, hasError, onPick }) {
               onMouseDown={(e) => { e.preventDefault(); onPick(p); setOpen(false); }}
               className="cursor-pointer px-3 py-2 text-sm hover:bg-brand-50">
               <div className="font-medium">{p.name}</div>
-              <div className="text-xs text-slate-500">{p.item_code || "no code"} · {formatINR(p.selling_price)} · GST {p.gst_rate}%</div>
+              <div className="text-xs text-slate-500">
+                {[p.hsn_sac && `HSN ${p.hsn_sac}`, `${formatINR(p.selling_price)}`, `GST ${p.gst_rate}%`].filter(Boolean).join(" · ")}
+              </div>
             </li>
           ))}
         </ul>
@@ -104,22 +106,14 @@ function BulkProductSelector({ onAdd, onCancel }) {
   const products = list.data?.results || [];
   const selectedProducts = Object.values(selected);
   const allCurrentPageSelected = products.length > 0 && products.every((product) => selected[product.id]);
-  const hasInvalidQuantity = selectedProducts.some((product) => !Number.isFinite(Number(product.quantity)) || Number(product.quantity) <= 0);
 
   const toggleProduct = (product) => {
     setSelected((current) => {
       const next = { ...current };
       if (next[product.id]) delete next[product.id];
-      else next[product.id] = { ...product, quantity: "1" };
+      else next[product.id] = product;
       return next;
     });
-  };
-
-  const updateProductQuantity = (productId, quantity) => {
-    setSelected((current) => ({
-      ...current,
-      [productId]: { ...current[productId], quantity },
-    }));
   };
 
   const toggleCurrentPage = () => {
@@ -128,9 +122,7 @@ function BulkProductSelector({ onAdd, onCancel }) {
       if (products.every((product) => next[product.id])) {
         products.forEach((product) => delete next[product.id]);
       } else {
-        products.forEach((product) => {
-          if (!next[product.id]) next[product.id] = { ...product, quantity: "1" };
-        });
+        products.forEach((product) => { next[product.id] = product; });
       }
       return next;
     });
@@ -162,8 +154,8 @@ function BulkProductSelector({ onAdd, onCancel }) {
               </div>
               <ul className="max-h-64 divide-y divide-slate-100 overflow-y-auto">
                 {products.map((product) => (
-                  <li key={product.id} className="flex items-center gap-3 px-3 py-2 hover:bg-brand-50">
-                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+                  <li key={product.id}>
+                    <label className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-brand-50">
                       <input
                         type="checkbox"
                         checked={!!selected[product.id]}
@@ -172,25 +164,10 @@ function BulkProductSelector({ onAdd, onCancel }) {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{product.name}</span>
                         <span className="block text-xs text-slate-500">
-                          {[product.item_code, formatINR(product.selling_price), `GST ${product.gst_rate}%`].filter(Boolean).join(" · ")}
+                          {[product.hsn_sac && `HSN ${product.hsn_sac}`, formatINR(product.selling_price), `GST ${product.gst_rate}%`].filter(Boolean).join(" · ")}
                         </span>
                       </span>
                     </label>
-                    {selected[product.id] && (
-                      <label className="flex shrink-0 items-center gap-2 text-xs text-slate-600">
-                        Qty
-                        <input
-                          aria-label={`Quantity for ${product.name}`}
-                          type="number"
-                          min="0.001"
-                          step="0.001"
-                          inputMode="decimal"
-                          value={selected[product.id].quantity}
-                          onChange={(event) => updateProductQuantity(product.id, event.target.value)}
-                          className="w-20 rounded-md border border-slate-200 px-2 py-1 text-right text-sm tabular-nums focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-                        />
-                      </label>
-                    )}
                   </li>
                 ))}
               </ul>
@@ -206,7 +183,7 @@ function BulkProductSelector({ onAdd, onCancel }) {
 
       <div className="mt-3 flex justify-end gap-2">
         <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
-        <Button type="button" disabled={selectedProducts.length === 0 || hasInvalidQuantity} onClick={() => onAdd(selectedProducts)}>
+        <Button type="button" disabled={selectedProducts.length === 0} onClick={() => onAdd(selectedProducts)}>
           Add {selectedProducts.length} product{selectedProducts.length === 1 ? "" : "s"}
         </Button>
       </div>
@@ -223,7 +200,6 @@ function SummaryRows({ preview }) {
   return (
     <div className="space-y-1 text-sm py-2">
       {row("Subtotal", preview.subtotal)}
-      {Number(preview.total_discount) > 0 && row("Discount", `-${preview.total_discount}`)}
       {row("Taxable amount", preview.taxable_total)}
       {preview.is_intra_state ? <>{row("CGST", preview.cgst_total)}{row("SGST", preview.sgst_total)}</> : row("IGST", preview.igst_total)}
       {Number(preview.round_off) !== 0 && row("Round off", preview.round_off)}
@@ -280,8 +256,7 @@ function InvoiceForm({ company }) {
           notes: data.notes, terms: data.terms,
           items: data.items.map((i) => ({
             product: i.product ?? "", item_code: i.item_code, hsn_sac: i.hsn_sac, description: i.description,
-            unit: i.unit, quantity: i.quantity, unit_price: i.unit_price, discount_type: i.discount_type,
-            discount_value: i.discount_type ? i.discount_value : "", gst_rate: i.gst_rate,
+            notes: i.notes || "", unit: i.unit, quantity: i.quantity, unit_price: i.unit_price, gst_rate: i.gst_rate,
           })),
         });
       })
@@ -301,7 +276,6 @@ function InvoiceForm({ company }) {
           place_of_supply: placeOfSupply,
           items: rows.map((r) => ({
             quantity: String(r.quantity), unit_price: String(r.unit_price), gst_rate: String(r.gst_rate),
-            discount_type: r.discount_type || "", discount_value: r.discount_type ? String(r.discount_value || 0) : "0",
           })),
         });
         if (run === previewRun.current) { setPreview(data); setPreviewError(null); }
@@ -341,15 +315,13 @@ function InvoiceForm({ company }) {
       hsn_sac: p.hsn_sac || "",
       description: p.name,
       unit: p.unit || "Nos",
-      quantity: p.quantity,
       unit_price: p.selling_price,
       gst_rate: p.gst_rate,
     }));
     const currentItems = getValues("items") || [];
     const hasOnlyBlankRow = currentItems.length === 1
       && !currentItems[0].product && !currentItems[0].description && !currentItems[0].item_code
-      && !currentItems[0].hsn_sac && !currentItems[0].unit_price && !currentItems[0].gst_rate
-      && !currentItems[0].discount_type && !currentItems[0].discount_value
+      && !currentItems[0].hsn_sac && !currentItems[0].notes && !currentItems[0].unit_price && !currentItems[0].gst_rate
       && currentItems[0].unit === "Nos" && currentItems[0].quantity === "1";
     if (hasOnlyBlankRow) replace(newItems);
     else append(newItems);
@@ -365,10 +337,9 @@ function InvoiceForm({ company }) {
       delivery_challan_reference: v.delivery_challan_reference, notes: v.notes, terms: v.terms,
       items: v.items.map((r) => ({
         product: r.product ? Number(r.product) : null,
-        item_code: r.item_code || "", hsn_sac: r.hsn_sac || "", description: r.description,
-        unit: r.unit || "Nos", quantity: String(r.quantity), unit_price: String(r.unit_price),
-        discount_type: r.discount_type || "", discount_value: r.discount_type ? String(r.discount_value || 0) : "0",
-        gst_rate: String(r.gst_rate),
+        item_code: r.item_code || "", hsn_sac: (r.hsn_sac || "").trim(), description: r.description,
+        notes: (r.notes || "").trim(), unit: r.unit || "Nos", quantity: String(r.quantity),
+        unit_price: String(r.unit_price), gst_rate: String(r.gst_rate),
       })),
     };
     setBusy(true);
@@ -479,13 +450,12 @@ function InvoiceForm({ company }) {
           <div className="rounded-lg border border-slate-200 bg-slate-50/60">
             <div className="px-4 py-3 font-semibold">Item Table</div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] text-sm bg-white">
+              <table className="w-full min-w-[720px] text-sm bg-white">
                 <thead>
                   <tr className="text-xs uppercase tracking-wide text-slate-500 border-y border-slate-200 bg-slate-50">
                     <th scope="col" className="px-4 py-2 text-left font-medium">Item details</th>
                     <th scope="col" className="px-2 py-2 text-right font-medium w-28">Quantity</th>
                     <th scope="col" className="px-2 py-2 text-right font-medium w-32">Rate</th>
-                    <th scope="col" className="px-2 py-2 text-right font-medium w-40">Discount</th>
                     <th scope="col" className="px-2 py-2 text-right font-medium w-28">GST %</th>
                     <th scope="col" className="px-4 py-2 text-right font-medium w-32">Amount</th>
                     <th scope="col" className="w-10"><span className="sr-only">Remove</span></th>
@@ -494,8 +464,8 @@ function InvoiceForm({ company }) {
                 <tbody>
                   {fields.map((field, i) => {
                     const e = errors.items?.[i] || {};
-                    const msg = e.description?.message || e.quantity?.message || e.unit_price?.message || e.gst_rate?.message;
-                    const hasDiscount = !!items?.[i]?.discount_type;
+                    const msg = e.description?.message || e.quantity?.message || e.unit_price?.message || e.gst_rate?.message || e.hsn_sac?.message;
+                    const rowHsn = items?.[i]?.hsn_sac;
                     const cell = "w-full rounded-md border bg-white px-2 py-1.5 text-sm text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-500 disabled:bg-slate-50 ";
                     const border = (err) => (err ? "border-red-400" : "border-transparent hover:border-slate-300");
                     return (
@@ -504,12 +474,47 @@ function InvoiceForm({ company }) {
                           <input type="hidden" {...register(`items.${i}.product`)} />
                           <input type="hidden" {...register(`items.${i}.item_code`)} />
                           <ItemInput index={i} register={register} hasError={!!e.description} onPick={(p) => applyProduct(i, p)} />
-                          <div className="flex gap-2 px-2 mt-1">
-                            <input aria-label={`Unit for line ${i + 1}`} placeholder="Unit" {...register(`items.${i}.unit`)}
-                              className="w-16 rounded border border-slate-200 px-1.5 py-0.5 text-xs text-slate-600" />
-                            <input aria-label={`HSN/SAC for line ${i + 1}`} placeholder="HSN/SAC" inputMode="numeric" maxLength={8} {...register(`items.${i}.hsn_sac`)}
-                              className="w-24 rounded border border-slate-200 px-1.5 py-0.5 text-xs text-slate-600" />
+
+                          {/* Dedicated HSN code row + display */}
+                          <div className="flex flex-wrap items-center gap-2 px-2 mt-1.5">
+                            <label htmlFor={`hsn-${i}`} className="text-xs font-medium text-slate-600">HSN Code:</label>
+                            <input
+                              id={`hsn-${i}`}
+                              aria-label={`HSN code for line ${i + 1}`}
+                              placeholder="e.g. 8483"
+                              inputMode="numeric"
+                              maxLength={8}
+                              {...register(`items.${i}.hsn_sac`)}
+                              className="w-24 rounded border border-slate-300 bg-white px-2 py-0.5 text-xs text-slate-800"
+                            />
+                            <input
+                              aria-label={`Unit for line ${i + 1}`}
+                              placeholder="Unit"
+                              {...register(`items.${i}.unit`)}
+                              className="w-16 rounded border border-slate-200 px-1.5 py-0.5 text-xs text-slate-600"
+                            />
+                            {rowHsn ? (
+                              <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-mono text-slate-700">
+                                HSN: {rowHsn}
+                              </span>
+                            ) : null}
                           </div>
+
+                          {/* Per-item notes space below the item */}
+                          <div className="px-2 mt-2">
+                            <label htmlFor={`item-notes-${i}`} className="block text-xs font-medium text-slate-600 mb-0.5">
+                              Notes (shown on PDF only when entered)
+                            </label>
+                            <input
+                              id={`item-notes-${i}`}
+                              type="text"
+                              aria-label={`Notes for line ${i + 1}`}
+                              placeholder="Optional notes for this item…"
+                              {...register(`items.${i}.notes`)}
+                              className="w-full rounded border border-slate-200 bg-slate-50/70 px-2 py-1 text-xs text-slate-700 focus:bg-white focus:border-brand-500 focus:outline-none"
+                            />
+                          </div>
+
                           {msg && <p role="alert" className="px-2 mt-1 text-xs text-red-600">Line {i + 1}: {msg}</p>}
                         </td>
                         <td className="px-2 py-2">
@@ -520,18 +525,6 @@ function InvoiceForm({ company }) {
                         <td className="px-2 py-2">
                           <input aria-label={`Rate for line ${i + 1}`} type="number" min="0" step="0.01" inputMode="decimal" placeholder="0.00" aria-invalid={!!e.unit_price}
                             className={cell + border(e.unit_price)} {...register(`items.${i}.unit_price`, { required: "Enter the rate." })} />
-                        </td>
-                        <td className="px-2 py-2">
-                          <div className="flex gap-1">
-                            <input aria-label={`Discount value for line ${i + 1}`} type="number" min="0" step="0.01" inputMode="decimal" disabled={!hasDiscount}
-                              className={cell + border(false)} {...register(`items.${i}.discount_value`)} />
-                            <select aria-label={`Discount type for line ${i + 1}`} {...register(`items.${i}.discount_type`)}
-                              className="rounded-md border border-slate-200 bg-white px-1 text-sm">
-                              <option value="">—</option>
-                              <option value="percent">%</option>
-                              <option value="amount">₹</option>
-                            </select>
-                          </div>
                         </td>
                         <td className="px-2 py-2">
                           <input aria-label={`GST rate for line ${i + 1}`} type="number" min="0" max="100" step="0.01" inputMode="decimal" placeholder="0" aria-invalid={!!e.gst_rate}

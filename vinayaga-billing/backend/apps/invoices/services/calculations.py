@@ -2,7 +2,7 @@
 
 Rules
 - line amount      = quantity x unit price                      (rounded to paise, half-up)
-- discount         = percent of line amount, or a fixed amount  (never more than the line amount)
+- discount         = disabled (always 0.00 in invoice flow)
 - taxable amount   = line amount - discount
 - intra-state      : CGST = SGST = taxable x (rate / 2) %, each rounded per line
 - inter-state      : IGST = taxable x rate %, rounded per line
