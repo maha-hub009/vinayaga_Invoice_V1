@@ -22,6 +22,10 @@ urlpatterns = [
     path("api/", include("apps.invoices.urls")),
     path("api/", include("apps.dashboards.urls")),
     path("api/", include("apps.payments.urls")),
+    path("api/", include("apps.estimates.urls")),
+    path("api/", include("apps.credit_notes.urls")),
+    path("api/", include("apps.expenses.urls")),
+    path("api/", include("apps.reports.urls")),
 ]
 
 if settings.DEBUG:  # uploaded logos in development only; use the web server in production

@@ -17,6 +17,10 @@ import InvoicesPage from "./pages/invoices/InvoicesPage";
 import InvoiceFormPage from "./pages/invoices/InvoiceFormPage";
 import InvoiceDetailPage from "./pages/invoices/InvoiceDetailPage";
 import PaymentsPage from "./pages/PaymentsPage";
+import EstimatesPage from "./pages/EstimatesPage";
+import CreditNotesPage from "./pages/CreditNotesPage";
+import ExpensesPage from "./pages/ExpensesPage";
+import ReportsPage from "./pages/ReportsPage";
 
 function NotFound() {
   return <p className="text-slate-500">Page not found.</p>;
@@ -34,6 +38,10 @@ export default function App() {
           <Route path="invoices/:id" element={<InvoiceDetailPage />} />
           <Route path="invoices/:id/edit" element={<InvoiceFormPage />} />
           <Route path="payments" element={<PaymentsPage />} />
+          <Route path="estimates" element={<EstimatesPage />} />
+          <Route path="credit-notes" element={<CreditNotesPage />} />
+          <Route path="expenses" element={<ExpensesPage />} />
+          <Route path="reports" element={<ReportsPage />} />
           <Route path="customers" element={<CustomersPage />} />
           <Route path="customers/new" element={<CustomerFormPage />} />
           <Route path="customers/:id" element={<CustomerDetailPage />} />

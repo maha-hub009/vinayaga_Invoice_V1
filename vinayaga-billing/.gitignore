@@ -9,4 +9,4 @@ media/
 staticfiles/
 *.sqlite3
 .DS_Store
-estimates/
+

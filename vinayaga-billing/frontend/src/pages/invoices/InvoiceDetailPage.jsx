@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { CheckCircle2, Download, Pencil, Printer, Send, Trash2, Wallet, XCircle } from "lucide-react";
+import { CheckCircle2, Download, Mail, MessageCircle, Pencil, Printer, Send, Trash2, Wallet, XCircle } from "lucide-react";
 import api from "../../api";
 import { useAuth } from "../../auth/AuthContext";
 import { useCompany } from "../../auth/CompanyContext";
 import { Alert, Button, Card, ConfirmDialog, PageHeader, Spinner, Textarea } from "../../components/ui";
 import InvoiceStatusBadge from "../../components/InvoiceStatusBadge";
 import RecordPaymentModal from "../../components/RecordPaymentModal";
+import SendGmailModal from "../../components/SendGmailModal";
+import SendWhatsAppModal from "../../components/SendWhatsAppModal";
 import { downloadBlob, formatDate, formatINR } from "../../utils/format";
 import { errorMessage } from "../../utils/errors";
 
@@ -65,6 +67,9 @@ export default function InvoiceDetailPage() {
   const [inv, setInv] = useState(null);
   const [payments, setPayments] = useState([]);
   const [payModalOpen, setPayModalOpen] = useState(false);
+  const [gmailModalOpen, setGmailModalOpen] = useState(false);
+  const [whatsappModalOpen, setWhatsappModalOpen] = useState(false);
+  const [statusNotice, setStatusNotice] = useState(null);
   const [receiptBusyId, setReceiptBusyId] = useState(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -155,6 +160,16 @@ export default function InvoiceDetailPage() {
             <Button type="button" variant="secondary" onClick={() => window.print()}>
               <Printer size={16} /> Print
             </Button>
+            {issued && (
+              <>
+                <Button type="button" variant="secondary" onClick={() => setGmailModalOpen(true)}>
+                  <Mail size={16} /> Send via Gmail
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => setWhatsappModalOpen(true)}>
+                  <MessageCircle size={16} /> Send via WhatsApp
+                </Button>
+              </>
+            )}
             {canRecordPayment && (
               <Button type="button" onClick={() => setPayModalOpen(true)}>
                 <Wallet size={16} /> Record payment
@@ -170,6 +185,7 @@ export default function InvoiceDetailPage() {
       />
       <div className="space-y-6">
         {notice && <Alert>{notice}</Alert>}
+        {statusNotice && <Alert type="success">{statusNotice}</Alert>}
         {error && <Alert>{error}</Alert>}
         {isDraft && <Alert type="success">This is a draft. It has no invoice number yet and can still be changed. Finalizing assigns the number and locks it.</Alert>}
         {inv.status === "cancelled" && <Alert>Cancelled on {formatDate(inv.cancelled_at?.slice(0, 10))}. Reason: {inv.cancelled_reason}</Alert>}
@@ -310,6 +326,32 @@ export default function InvoiceDetailPage() {
           <Link to="/invoices" className="text-sm text-brand-600 hover:underline">← Back to invoices</Link>
         </div>
       </div>
+
+      <SendGmailModal
+        open={gmailModalOpen}
+        invoice={inv}
+        companyName={company?.name}
+        onClose={() => setGmailModalOpen(false)}
+        onSent={(updatedInv, mode) => {
+          setInv(updatedInv);
+          setStatusNotice(
+            mode === "smtp"
+              ? "Invoice PDF emailed directly via Gmail and marked as Sent."
+              : "Opened Gmail compose window and marked invoice as Sent."
+          );
+        }}
+      />
+
+      <SendWhatsAppModal
+        open={whatsappModalOpen}
+        invoice={inv}
+        companyName={company?.name}
+        onClose={() => setWhatsappModalOpen(false)}
+        onSent={(updatedInv, phoneUsed) => {
+          setInv(updatedInv);
+          setStatusNotice(`Opened WhatsApp for ${phoneUsed} and marked invoice as Sent.`);
+        }}
+      />
 
       <RecordPaymentModal
         open={payModalOpen}

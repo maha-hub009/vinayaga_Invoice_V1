@@ -28,6 +28,10 @@ INSTALLED_APPS = [
     "apps.invoices",
     "apps.dashboards",
     "apps.payments",
+    "apps.estimates",
+    "apps.credit_notes",
+    "apps.expenses",
+    "apps.reports",
 ]
 
 MIDDLEWARE = [
