@@ -50,7 +50,7 @@ export default function ProductImportPage() {
 
   return (
     <>
-      <PageHeader title="Import products" subtitle="Add many products at once from a CSV file." />
+      <PageHeader title="Import products" subtitle="Add many products at once from an Excel (.xlsx) or CSV file." />
       <div className="space-y-6">
         <Card title="1. Get the template">
           <p className="text-sm text-slate-600 mb-3">
@@ -59,14 +59,20 @@ export default function ProductImportPage() {
             Required: name, selling_price and gst_rate (use 0 for none). Status is <code>active</code> or <code>inactive</code> (blank = active).
             Item codes must be unique, and the whole file is rejected if any row has an error.
           </p>
-          <Button variant="secondary" onClick={downloadTemplate}><Download size={16} /> Download template</Button>
+          <Button variant="secondary" onClick={downloadTemplate}><Download size={16} /> Download CSV template</Button>
         </Card>
         <Card title="2. Check and import">
           <div className="space-y-4">
             <div>
-              <label htmlFor="csv" className="block text-sm font-medium mb-1">CSV file (UTF-8, up to 2 MB)</label>
-              <input ref={input} id="csv" type="file" accept=".csv,text/csv" className="text-sm"
-                onChange={(e) => { setFile(e.target.files?.[0] || null); setResult(null); setChecked(false); }} />
+              <label htmlFor="csv" className="block text-sm font-medium mb-1">Excel (.xlsx) or CSV file (up to 2 MB)</label>
+              <input
+                ref={input}
+                id="csv"
+                type="file"
+                accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                className="text-sm"
+                onChange={(e) => { setFile(e.target.files?.[0] || null); setResult(null); setChecked(false); }}
+              />
             </div>
             <div className="flex gap-2">
               <Button variant="secondary" disabled={!file} loading={busy} onClick={() => send(true)}>Check file</Button>

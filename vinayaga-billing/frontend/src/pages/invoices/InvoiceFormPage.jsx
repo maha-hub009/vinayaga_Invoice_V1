@@ -104,14 +104,22 @@ function BulkProductSelector({ onAdd, onCancel }) {
   const products = list.data?.results || [];
   const selectedProducts = Object.values(selected);
   const allCurrentPageSelected = products.length > 0 && products.every((product) => selected[product.id]);
+  const hasInvalidQuantity = selectedProducts.some((product) => !Number.isFinite(Number(product.quantity)) || Number(product.quantity) <= 0);
 
   const toggleProduct = (product) => {
     setSelected((current) => {
       const next = { ...current };
       if (next[product.id]) delete next[product.id];
-      else next[product.id] = product;
+      else next[product.id] = { ...product, quantity: "1" };
       return next;
     });
+  };
+
+  const updateProductQuantity = (productId, quantity) => {
+    setSelected((current) => ({
+      ...current,
+      [productId]: { ...current[productId], quantity },
+    }));
   };
 
   const toggleCurrentPage = () => {
@@ -120,7 +128,9 @@ function BulkProductSelector({ onAdd, onCancel }) {
       if (products.every((product) => next[product.id])) {
         products.forEach((product) => delete next[product.id]);
       } else {
-        products.forEach((product) => { next[product.id] = product; });
+        products.forEach((product) => {
+          if (!next[product.id]) next[product.id] = { ...product, quantity: "1" };
+        });
       }
       return next;
     });
@@ -152,8 +162,8 @@ function BulkProductSelector({ onAdd, onCancel }) {
               </div>
               <ul className="max-h-64 divide-y divide-slate-100 overflow-y-auto">
                 {products.map((product) => (
-                  <li key={product.id}>
-                    <label className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-brand-50">
+                  <li key={product.id} className="flex items-center gap-3 px-3 py-2 hover:bg-brand-50">
+                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
                       <input
                         type="checkbox"
                         checked={!!selected[product.id]}
@@ -166,6 +176,21 @@ function BulkProductSelector({ onAdd, onCancel }) {
                         </span>
                       </span>
                     </label>
+                    {selected[product.id] && (
+                      <label className="flex shrink-0 items-center gap-2 text-xs text-slate-600">
+                        Qty
+                        <input
+                          aria-label={`Quantity for ${product.name}`}
+                          type="number"
+                          min="0.001"
+                          step="0.001"
+                          inputMode="decimal"
+                          value={selected[product.id].quantity}
+                          onChange={(event) => updateProductQuantity(product.id, event.target.value)}
+                          className="w-20 rounded-md border border-slate-200 px-2 py-1 text-right text-sm tabular-nums focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                        />
+                      </label>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -181,7 +206,7 @@ function BulkProductSelector({ onAdd, onCancel }) {
 
       <div className="mt-3 flex justify-end gap-2">
         <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
-        <Button type="button" disabled={selectedProducts.length === 0} onClick={() => onAdd(selectedProducts)}>
+        <Button type="button" disabled={selectedProducts.length === 0 || hasInvalidQuantity} onClick={() => onAdd(selectedProducts)}>
           Add {selectedProducts.length} product{selectedProducts.length === 1 ? "" : "s"}
         </Button>
       </div>
@@ -316,6 +341,7 @@ function InvoiceForm({ company }) {
       hsn_sac: p.hsn_sac || "",
       description: p.name,
       unit: p.unit || "Nos",
+      quantity: p.quantity,
       unit_price: p.selling_price,
       gst_rate: p.gst_rate,
     }));

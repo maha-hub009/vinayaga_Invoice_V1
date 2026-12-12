@@ -93,7 +93,7 @@ class ProductViewSet(OrganizationQuerySetMixin, viewsets.ModelViewSet):
     def import_csv(self, request):
         upload = request.FILES.get("file")
         if not upload:
-            return Response({"detail": "Choose a CSV file to upload."}, status=400)
+            return Response({"detail": "Choose a CSV or Excel (.xlsx) file to upload."}, status=400)
         dry_run = request.query_params.get("dry_run", "").lower() in ("1", "true", "yes")
         try:
             rows = read_rows(upload)

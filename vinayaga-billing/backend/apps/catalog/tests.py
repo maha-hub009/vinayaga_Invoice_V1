@@ -1,3 +1,6 @@
+import io
+
+import openpyxl
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
@@ -19,6 +22,21 @@ def payload(**extra):
 
 def csv_file(body, header=HEADER):
     return SimpleUploadedFile("products.csv", (header + body).encode("utf-8"), content_type="text/csv")
+
+
+def xlsx_file(rows):
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["name", "item_code", "description", "unit", "selling_price", "gst_rate", "hsn_sac", "status"])
+    for r in rows:
+        ws.append(r)
+    buf = io.BytesIO()
+    wb.save(buf)
+    return SimpleUploadedFile(
+        "products.xlsx",
+        buf.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
 
 
 class ProductApiTests(TestCase):
@@ -106,7 +124,7 @@ class ProductApiTests(TestCase):
         p = self.create()
         self.assertEqual(self.client.delete(f"/api/products/{p['id']}/").status_code, 405)
 
-    # ---- CSV ----
+    # ---- CSV & XLSX ----
     def test_template_has_header_only(self):
         r = self.client.get("/api/products/template/")
         self.assertTrue(r["Content-Type"].startswith("text/csv"))
@@ -114,7 +132,6 @@ class ProductApiTests(TestCase):
 
     def test_export_escapes_formulas_and_respects_company(self):
         self.create(name="=cmd|' /C calc'!A0", item_code="E1")
-        APIClient()
         other = APIClient()
         other.force_authenticate(self.admin_b)
         other.post("/api/products/", payload(item_code="B-ONLY"), format="json")
@@ -129,6 +146,18 @@ class ProductApiTests(TestCase):
         self.assertEqual(r.data["created"], 2)
         self.assertFalse(Product.objects.get(item_code="S-1").is_active)
         self.assertEqual(Product.objects.get(item_code="G-1").organization_id, self.org_a.id)
+
+    def test_import_xlsx_success(self):
+        upload = xlsx_file([
+            ["CNC Shaft", "XLS-1", "Precision shaft", "Nos", 1450.0, 18, 8483, "active"],
+            ["Scrap", "XLS-2", "", "Kg", 120, 0, "7204", "inactive"],
+        ])
+        r = self.client.post("/api/products/import/", {"file": upload}, format="multipart")
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual(r.data["created"], 2)
+        p = Product.objects.get(item_code="XLS-1")
+        self.assertEqual(p.hsn_sac, "8483")
+        self.assertEqual(str(p.selling_price), "1450.00")
 
     def test_import_dry_run_saves_nothing(self):
         r = self.client.post("/api/products/import/?dry_run=true", {"file": csv_file("Gear,G-1,,Nos,250,18,,\n")}, format="multipart")

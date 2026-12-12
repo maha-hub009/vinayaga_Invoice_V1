@@ -266,6 +266,15 @@ class FinalizeTests(InvoiceBase):
         self.assertEqual(self.finalize(c["id"]).data["number"], "VEW/2027-28/0002")
         self.assertEqual(NumberSequence.objects.filter(organization=self.org).count(), 2)
 
+    def test_fy_boundary_april_1_starts_new_sequence(self):
+        NumberSequence.objects.create(
+            organization=self.org, doc_type="invoice", prefix="VEW", fy_label="2026-27", next_number=10
+        )
+        march_inv = self.make(invoice_date="2027-03-31")
+        april_inv = self.make(invoice_date="2027-04-01")
+        self.assertEqual(self.finalize(march_inv["id"]).data["number"], "VEW/2026-27/0010")
+        self.assertEqual(self.finalize(april_inv["id"]).data["number"], "VEW/2027-28/0001")
+
     def test_numbers_are_per_company(self):
         self.make()
         other = APIClient()
@@ -373,3 +382,11 @@ class ListAndIsolationTests(InvoiceBase):
         for method, url in (("get", ""), ("patch", ""), ("delete", ""), ("post", "finalize/"), ("post", "cancel/")):
             r = getattr(other, method)(f"/api/invoices/{inv['id']}/{url}")
             self.assertEqual(r.status_code, 404, (method, url))
+
+    def test_organization_isolation_on_mark_sent(self):
+        inv = self.make()
+        self.finalize(inv["id"])
+        other = APIClient()
+        other.force_authenticate(self.admin_b)
+        self.assertEqual(other.post(f"/api/invoices/{inv['id']}/mark-sent/").status_code, 404)
+        self.assertEqual(Invoice.objects.get(pk=inv["id"]).status, "finalized")

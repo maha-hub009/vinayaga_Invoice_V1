@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Building2, ChevronDown, Contact, FileText, KeyRound, LayoutDashboard, LogOut, Menu, Package, Receipt, Users, X } from "lucide-react";
+import { Building2, ChevronDown, Contact, FileText, KeyRound, LayoutDashboard, LogOut, Menu, Package, Receipt, Users, Wallet, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { CompanyProvider, useCompany } from "../auth/CompanyContext";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/invoices", label: "Invoices", icon: FileText },
+  { to: "/payments", label: "Payments", icon: Wallet },
   { to: "/customers", label: "Customers", icon: Contact },
   { to: "/products", label: "Products", icon: Package },
   { to: "/settings/company", label: "Company settings", icon: Building2, roles: ["admin"] },

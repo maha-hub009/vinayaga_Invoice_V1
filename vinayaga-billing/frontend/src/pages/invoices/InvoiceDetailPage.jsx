@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { CheckCircle2, Pencil, Send, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, Download, Pencil, Printer, Send, Trash2, Wallet, XCircle } from "lucide-react";
 import api from "../../api";
 import { useAuth } from "../../auth/AuthContext";
 import { useCompany } from "../../auth/CompanyContext";
 import { Alert, Button, Card, ConfirmDialog, PageHeader, Spinner, Textarea } from "../../components/ui";
 import InvoiceStatusBadge from "../../components/InvoiceStatusBadge";
-import { formatDate, formatINR } from "../../utils/format";
+import RecordPaymentModal from "../../components/RecordPaymentModal";
+import { downloadBlob, formatDate, formatINR } from "../../utils/format";
 import { errorMessage } from "../../utils/errors";
 
 function CancelDialog({ open, busy, onConfirm, onClose }) {
@@ -63,13 +64,26 @@ export default function InvoiceDetailPage() {
   const { user } = useAuth();
   const { company } = useCompany();
   const [inv, setInv] = useState(null);
+  const [payments, setPayments] = useState([]);
+  const [payModalOpen, setPayModalOpen] = useState(false);
+  const [receiptBusyId, setReceiptBusyId] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState(null); // "finalize" | "delete" | "cancel"
 
-  useEffect(() => {
-    api.get(`/invoices/${id}/`).then(({ data }) => setInv(data)).catch((err) => setError(errorMessage(err)));
+  const loadInvoiceAndPayments = useCallback(async () => {
+    const [{ data: invData }, { data: payData }] = await Promise.all([
+      api.get(`/invoices/${id}/`),
+      api.get("/payments/", { params: { invoice: id, page_size: 50 } }),
+    ]);
+    setInv(invData);
+    setPayments(payData.results || []);
   }, [id]);
+
+  useEffect(() => {
+    setError(null);
+    loadInvoiceAndPayments().catch((err) => setError(errorMessage(err)));
+  }, [loadInvoiceAndPayments]);
 
   const run = async (fn) => {
     setBusy(true);
@@ -84,8 +98,25 @@ export default function InvoiceDetailPage() {
     }
   };
 
-  const post = (path, body) => run(async () => { const { data } = await api.post(`/invoices/${id}/${path}/`, body); setInv(data); });
+  const post = (path, body) =>
+    run(async () => {
+      const { data } = await api.post(`/invoices/${id}/${path}/`, body);
+      setInv(data);
+    });
   const remove = () => run(async () => { await api.delete(`/invoices/${id}/`); navigate("/invoices", { replace: true }); });
+
+  const downloadReceipt = async (payment) => {
+    setReceiptBusyId(payment.id);
+    setError(null);
+    try {
+      const res = await api.get(`/payments/${payment.id}/receipt-pdf/`, { responseType: "blob" });
+      downloadBlob(res.data, `Receipt-${payment.receipt_number}.pdf`);
+    } catch (err) {
+      setError(errorMessage(err, "Could not download receipt PDF."));
+    } finally {
+      setReceiptBusyId(null);
+    }
+  };
 
   if (error && !inv) return <Alert>{error}</Alert>;
   if (!inv) return <Spinner />;
@@ -94,6 +125,7 @@ export default function InvoiceDetailPage() {
   const isDraft = inv.status === "draft";
   const isAdmin = user.role === "admin";
   const issued = inv.status === "finalized" || inv.status === "sent";
+  const canRecordPayment = !isDraft && inv.status !== "cancelled" && Number(inv.balance_due) > 0;
 
   return (
     <>
@@ -101,7 +133,15 @@ export default function InvoiceDetailPage() {
         title={inv.number || `Draft invoice #${inv.id}`}
         subtitle={<InvoiceStatusBadge status={inv.display_status} />}
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 no-print">
+            <Button type="button" variant="secondary" onClick={() => window.print()}>
+              <Printer size={16} /> Print
+            </Button>
+            {canRecordPayment && (
+              <Button type="button" onClick={() => setPayModalOpen(true)}>
+                <Wallet size={16} /> Record payment
+              </Button>
+            )}
             {isDraft && <Button variant="secondary" onClick={() => navigate(`/invoices/${id}/edit`)}><Pencil size={16} /> Edit</Button>}
             {isDraft && <Button onClick={() => setDialog("finalize")}><CheckCircle2 size={16} /> Finalize</Button>}
             {inv.status === "finalized" && <Button variant="secondary" onClick={() => post("mark-sent")} loading={busy}><Send size={16} /> Mark as sent</Button>}
@@ -189,12 +229,70 @@ export default function InvoiceDetailPage() {
         )}
 
         {!isDraft && inv.status !== "cancelled" && (
-          <Card title="Payments">
-            <p className="text-sm text-slate-500">Recording payments and receipts is added in the next phase. The balance above updates once payments exist.</p>
+          <Card
+            title="Payments"
+            actions={
+              canRecordPayment && (
+                <Button type="button" variant="secondary" onClick={() => setPayModalOpen(true)} className="no-print">
+                  <Wallet size={16} /> Record payment
+                </Button>
+              )
+            }
+          >
+            {payments.length === 0 ? (
+              <p className="text-sm text-slate-500">No payments recorded against this invoice yet.</p>
+            ) : (
+              <div className="overflow-x-auto -mx-5 -mb-5">
+                <table className="w-full text-sm">
+                  <thead className="text-left text-slate-500 border-y border-slate-100">
+                    <tr>
+                      <th className="px-3 py-2 pl-5 font-medium">Receipt #</th>
+                      <th className="px-3 py-2 font-medium">Date</th>
+                      <th className="px-3 py-2 font-medium">Method</th>
+                      <th className="px-3 py-2 font-medium">Reference</th>
+                      <th className="px-3 py-2 font-medium text-right">Amount</th>
+                      <th className="px-3 py-2 pr-5 font-medium text-right no-print">Receipt</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {payments.map((p) => (
+                      <tr key={p.id} className="border-b border-slate-50 last:border-0">
+                        <td className="px-3 py-2.5 pl-5 font-mono text-xs">{p.receipt_number}</td>
+                        <td className="px-3 py-2.5 whitespace-nowrap">{formatDate(p.payment_date)}</td>
+                        <td className="px-3 py-2.5">{p.method_display}</td>
+                        <td className="px-3 py-2.5 text-xs text-slate-600">{p.reference_number || "—"}</td>
+                        <td className="px-3 py-2.5 text-right font-medium tabular-nums">{formatINR(p.amount)}</td>
+                        <td className="px-3 py-2.5 pr-5 text-right no-print">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            loading={receiptBusyId === p.id}
+                            onClick={() => downloadReceipt(p)}
+                            className="!px-2.5 !py-1 text-xs"
+                          >
+                            <Download size={14} /> PDF
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </Card>
         )}
-        <Link to="/invoices" className="text-sm text-brand-600 hover:underline">← Back to invoices</Link>
+
+        <div className="no-print">
+          <Link to="/invoices" className="text-sm text-brand-600 hover:underline">← Back to invoices</Link>
+        </div>
       </div>
+
+      <RecordPaymentModal
+        open={payModalOpen}
+        invoice={inv}
+        onClose={() => setPayModalOpen(false)}
+        onSaved={() => loadInvoiceAndPayments()}
+      />
 
       <ConfirmDialog
         open={dialog === "finalize"} title="Finalize invoice?"
